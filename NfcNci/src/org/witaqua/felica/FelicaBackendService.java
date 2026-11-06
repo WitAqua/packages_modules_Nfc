@@ -35,6 +35,10 @@ public final class FelicaBackendService extends IFelica.Stub {
     private static final byte[] WARMUP_POLLING_COMMAND =
             new byte[] {0x06, 0x00, (byte) 0xFF, (byte) 0xFF, 0x00, 0x00};
 
+    // Set only when the preinstalled FelicaService is present, see
+    // FelicaInitProvider.  Gates touching the NFCEE on non-FeliCa devices.
+    private static volatile boolean sFelicaDevice;
+
     private final NativeFelicaSe mNativeSe = new NativeFelicaSe();
     private final Map<Integer, Session> mSeSessions = new HashMap<>();
     private final Map<Integer, Session> mRfSessions = new HashMap<>();
@@ -54,6 +58,32 @@ public final class FelicaBackendService extends IFelica.Stub {
             Log.i(TAG, "registered " + SERVICE_NAME);
         } catch (ReflectiveOperationException | RuntimeException e) {
             Log.e(TAG, "failed to register " + SERVICE_NAME, e);
+        }
+    }
+
+    static void setFelicaDevice() {
+        sFelicaDevice = true;
+    }
+
+    /**
+     * Called by NfcService right after the NFC stack was initialized, before the
+     * first routing commit and RF discovery start.
+     *
+     * Some devices (e.g. F-51A) leave the FeliCa NFCEE inactive after NFC is
+     * enabled.  RoutingManager only routes NFC-F to NFCEEs that are active and
+     * announced Listen F, so NFC-F stays routed to the host and FeliCa card
+     * emulation does not respond until a client opens the SE, which used to be
+     * the only place reactivating the NFCEE.
+     */
+    public static void onNfcInitialized() {
+        if (!sFelicaDevice) {
+            return;
+        }
+        try {
+            boolean ok = new NativeFelicaSe().onNfcInitialized();
+            Log.i(TAG, "onNfcInitialized: NFCEE ready=" + ok);
+        } catch (RuntimeException e) {
+            Log.e(TAG, "onNfcInitialized failed", e);
         }
     }
 

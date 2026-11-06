@@ -29,6 +29,7 @@ public final class FelicaInitProvider extends ContentProvider {
         }
 
         Log.i(TAG, "registering IFelica/default");
+        FelicaBackendService.setFelicaDevice();
         FelicaBackendService.register();
         return true;
     }

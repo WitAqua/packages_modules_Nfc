@@ -2022,6 +2022,9 @@ public class NfcService implements DeviceHostListener, ForegroundUtils.Callback 
                             updateState(NfcAdapter.STATE_OFF);
                             return false;
                         }
+
+                        // 2by2 Additions for felica
+                        org.witaqua.felica.FelicaBackendService.onNfcInitialized();
                     } else if (mAlwaysOnState == NfcAdapter.STATE_ON
                             || mAlwaysOnState == NfcAdapter.STATE_TURNING_OFF) {
                         Log.i(TAG, "enableInternal: Already initialized");
